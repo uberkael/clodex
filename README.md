@@ -87,9 +87,9 @@ Both launchers keep Claude Code's native Opus/Sonnet/Haiku picker.
 
 | Claude Code picker | `clodex` | `claudeep` |
 |--------------------|----------|------------|
-| Opus   | `gpt-5.6-sol` | `deepseek-flash` |
-| Sonnet | `gpt-5.6-terra` | `deepseek-flash` |
-| Haiku  | `gpt-5.6-luna` | `deepseek-flash` |
+| Opus   | `gpt-6-sol` | `deepseek-flash` |
+| Sonnet | `gpt-6.1-terra` | `deepseek-flash` |
+| Haiku  | `gpt-6-luna` | `deepseek-flash` |
 
 Every `claudeep` tier, Fable and subagents included, uses V4.1 Flash
 (`deepseek-flash`), which is natively multimodal, so pasted images and
@@ -106,12 +106,32 @@ pins the startup model by default, so the picker stays intact.
 Pin an exact startup model with `CLODEX_MODEL` or `CLAUDEEP_MODEL`:
 
 ```sh
-CLODEX_MODEL=gpt-5.6-luna-fast clodex
+CLODEX_MODEL='gpt-6.1-terra[1m]' clodex
 CLAUDEEP_MODEL='deepseek-v4-pro[1m]' claudeep
 ```
 
+The picker keeps Claude tier names: select Sonnet for Terra 6.1.
+
 The background/subagent overrides are `CLODEX_SMALL_MODEL` and
 `CLAUDEEP_SMALL_MODEL`, respectively.
+
+### Codex context window
+
+`clodex` explicitly declares the maximum context for raw model IDs such as
+`gpt-6.1-sol`, which otherwise fall back to 200000 tokens in Claude Code.
+The local Codex catalog on 20261023 lists a default window of 500000 and a
+maximum of 872000 for this model. This launcher selects the maximum; this is
+catalog metadata, not a live capacity test.
+
+| Launcher override | Claude Code variable | Default |
+|-------------------|----------------------|---------|
+| `CLODEX_MAX_CONTEXT_TOKENS` | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `872000` |
+| `CLODEX_AUTO_COMPACT_WINDOW` | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | `872000` |
+
+Both variables are scoped to `clodex`; plain `claude` and other providers are
+unaffected. Override both when using a model with a different limit. Claude
+Code and Powerline reserve their compact buffers separately. Restart `clodex`
+after updating the installed launcher.
 
 ## Note on terms
 

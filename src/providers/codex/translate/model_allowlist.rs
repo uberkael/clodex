@@ -17,15 +17,17 @@ pub const ALLOWED_MODELS: &[&str] = &[
     "gpt-6-astra",
     "gpt-6-luna",
     "gpt-6-sol",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra",
 ];
 
 pub const MODEL_ALIASES: &[(&str, &str)] = &[
     ("haiku", "gpt-6-luna"),
     ("claude-haiku-4-5", "gpt-6-luna"),
     ("claude-haiku-4-5-20251001", "gpt-6-luna"),
-    ("sonnet", "gpt-5.6-terra"),
-    ("claude-sonnet-4-6", "gpt-5.6-terra"),
-    ("claude-sonnet-5", "gpt-5.6-terra"),
+    ("sonnet", "gpt-6.1-terra"),
+    ("claude-sonnet-4-6", "gpt-6.1-terra"),
+    ("claude-sonnet-5", "gpt-6.1-terra"),
     ("opus", "gpt-6-sol"),
     ("claude-opus-4-7", "gpt-6-sol"),
     ("claude-opus-4-8", "gpt-6-sol"),
@@ -142,6 +144,8 @@ pub fn uses_responses_lite(model: &str) -> bool {
             | "gpt-6-astra"
             | "gpt-6-luna"
             | "gpt-6-sol"
+            | "gpt-6.1-sol"
+            | "gpt-6.1-terra"
     )
 }
 
@@ -189,14 +193,26 @@ mod tests {
 
     #[test]
     fn sonnet_resolves_to_terra() {
-        let r = resolve_model_request("sonnet");
-        assert_eq!(r.model, "gpt-5.6-terra");
+        for model in [
+            "sonnet",
+            "claude-sonnet-4-6",
+            "claude-sonnet-5",
+            "claude-sonnet-5-5",
+        ] {
+            let r = resolve_model_request_with_config_override(model, false);
+            assert_eq!(r.model, "gpt-6.1-terra", "{model}");
+        }
     }
 
     #[test]
-    fn sonnet_5_resolves_to_terra() {
-        let r = resolve_model_request("claude-sonnet-5");
-        assert_eq!(r.model, "gpt-5.6-terra");
+    fn terra_6_1_is_allowed_on_responses_lite_with_priority_support() {
+        let model = "gpt-6.1-terra";
+        assert!(assert_allowed_model(model).is_ok());
+        assert!(uses_responses_lite(model));
+        assert_eq!(full_lane_web_search_model(model), model);
+        let r = resolve_model_request_with_config_override("gpt-6.1-terra-fast", false);
+        assert_eq!(r.model, model);
+        assert_eq!(r.service_tier, Some(ServiceTier::Priority));
     }
 
     #[test]
@@ -243,6 +259,7 @@ mod tests {
         assert!(assert_allowed_model("gpt-5.6-luna").is_ok());
         assert!(assert_allowed_model("gpt-6-luna").is_ok());
         assert!(assert_allowed_model("gpt-6-sol").is_ok());
+        assert!(assert_allowed_model("gpt-6.1-sol").is_ok());
     }
 
     #[test]

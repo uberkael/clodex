@@ -51,6 +51,8 @@ pub(crate) const CODEX_MODELS: &[&str] = &[
     "gpt-6-astra",
     "gpt-6-luna",
     "gpt-6-sol",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra",
 ];
 
 pub(crate) const KIMI_MODELS: &[&str] = &["kimi-for-coding", "kimi-k2.6", "kimi-k3", "k2.6", "k3"];
@@ -364,6 +366,22 @@ mod tests {
     fn normalize_model_trims_hint() {
         assert_eq!(normalize_incoming_model("gpt-5.4-fast[1m]"), "gpt-5.4-fast");
         assert_eq!(normalize_incoming_model("gpt-5.4-fast"), "gpt-5.4-fast");
+    }
+
+    #[test]
+    fn terra_6_1_is_advertised_and_routes_with_context_hint() {
+        let registry = Registry::new(AliasProvider::Kimi);
+        let models = registry.supported_models_for("codex");
+        for model in ["gpt-6.1-terra", "gpt-6.1-terra-fast"] {
+            assert!(models.iter().any(|entry| entry == model));
+            assert_eq!(
+                registry
+                    .provider_for_model(&format!("{model}[1m]"), None)
+                    .expect("provider")
+                    .name(),
+                "codex"
+            );
+        }
     }
 
     #[test]

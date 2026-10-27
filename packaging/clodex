@@ -24,10 +24,10 @@ set -euo pipefail
 # so Claude Code shows its native Opus/Sonnet/Haiku picker. Those claude ids
 # resolve through the proxy to Codex tiers (opus->sol, sonnet->terra, haiku->luna).
 # Pinning a raw gpt-* id instead would collapse the picker to a single "Custom
-# model". Set CLODEX_MODEL to pin one anyway (e.g. claude-fable-5, gpt-5.6-luna).
+# model". Set CLODEX_MODEL to pin one anyway (e.g. claude-fable-5, gpt-6-luna).
 : "${CLODEX_MODEL:=}"
 # The small/fast (background + subagent-haiku) model DOES need a resolvable id,
-# or those requests 400. claude-haiku-4-5 -> gpt-5.6-luna via the proxy.
+# or those requests 400. claude-haiku-4-5 -> gpt-6-luna via the proxy.
 : "${CLODEX_SMALL_MODEL:=claude-haiku-4-5}"
 # Per-tier ids behind the picker rows. The "[1m]" suffix is what makes Claude
 # Code believe the model has a 1M window on a non-Anthropic base URL (see the
@@ -107,18 +107,15 @@ port_open || start_proxy
 model_env=()
 [ -n "${CLODEX_MODEL:-}" ] && model_env+=("ANTHROPIC_MODEL=$CLODEX_MODEL")
 
-# Auto-compact window. The Codex backend's real ceiling for GPT-6 Astra (and
-# the 5.6 family) is max_context_window = 872000 tokens of input (1M minus the
-# 128k output reserve). The old 272000 was the Codex CLI's conservative default
-# and made Claude Code compact at ~24% of the window; a 285k-token request was
-# verified accepted live on 2026-09-14.
+# The local Codex model catalog (20261023) declares max_context_window = 872000
+# for gpt-6.1-sol, above its default context_window = 500000. Declare that
+# maximum explicitly for this launcher; Claude Code keeps its own compact buffer.
 #
 # CLAUDE_CODE_AUTO_COMPACT_WINDOW alone is NOT enough: Claude Code clamps it to
-# the window it *believes* the model has, and on a non-Anthropic base URL every
-# model is believed to be 200k unless its id ends in "[1m]" (the catalog says
-# Fable is natively 1M, but that only counts on api.anthropic.com/Bedrock/
-# Vertex). So the tier ids above carry "[1m]"; with that, `/context` reports
-# 872k instead of 200k. Claude Code compacts at this value minus ~33k.
+# the window it believes the model has. The tier ids above carry "[1m]";
+# raw gpt-* ids need CLAUDE_CODE_MAX_CONTEXT_TOKENS to avoid the 200k fallback.
+# Keep the input ceiling separate from the auto-compact window.
+: "${CLODEX_MAX_CONTEXT_TOKENS:=872000}"
 : "${CLODEX_AUTO_COMPACT_WINDOW:=872000}"
 
 tier_env=()
@@ -135,6 +132,7 @@ exec env -u ANTHROPIC_API_KEY \
     CLAUDE_CODE_ENABLE_AUTO_MODE=1 \
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1 \
+    CLAUDE_CODE_MAX_CONTEXT_TOKENS="$CLODEX_MAX_CONTEXT_TOKENS" \
     CLAUDE_CODE_AUTO_COMPACT_WINDOW="$CLODEX_AUTO_COMPACT_WINDOW" \
     DISABLE_UPDATES=1 \
     DISABLE_INSTALLATION_CHECKS=1 \
