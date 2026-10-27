@@ -15,22 +15,25 @@ pub const ALLOWED_MODELS: &[&str] = &[
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-6-astra",
+    "gpt-6-luna",
+    "gpt-6-sol",
 ];
 
 pub const MODEL_ALIASES: &[(&str, &str)] = &[
-    ("haiku", "gpt-5.6-luna"),
-    ("claude-haiku-4-5", "gpt-5.6-luna"),
-    ("claude-haiku-4-5-20251001", "gpt-5.6-luna"),
+    ("haiku", "gpt-6-luna"),
+    ("claude-haiku-4-5", "gpt-6-luna"),
+    ("claude-haiku-4-5-20251001", "gpt-6-luna"),
     ("sonnet", "gpt-5.6-terra"),
     ("claude-sonnet-4-6", "gpt-5.6-terra"),
     ("claude-sonnet-5", "gpt-5.6-terra"),
-    ("opus", "gpt-5.6-sol"),
-    ("claude-opus-4-7", "gpt-5.6-sol"),
-    ("claude-opus-4-8", "gpt-5.6-sol"),
-    ("claude-opus-5", "gpt-5.6-sol"),
-    ("fable", "gpt-6-astra"),
-    ("claude-fable-5", "gpt-6-astra"),
-    ("claude-fable-5-1", "gpt-6-astra"),
+    ("opus", "gpt-6-sol"),
+    ("claude-opus-4-7", "gpt-6-sol"),
+    ("claude-opus-4-8", "gpt-6-sol"),
+    ("claude-opus-5", "gpt-6-sol"),
+    ("claude-opus-5-5", "gpt-6-sol"),
+    ("fable", "gpt-6-sol"),
+    ("claude-fable-5", "gpt-6-sol"),
+    ("claude-fable-5-1", "gpt-6-sol"),
 ];
 
 /// Alias target for `model`: an exact table hit, else the entry for its Claude
@@ -133,7 +136,12 @@ pub fn assert_allowed_model(model: &str) -> Result<(), ModelNotAllowedError> {
 pub fn uses_responses_lite(model: &str) -> bool {
     matches!(
         model,
-        "gpt-5.6-luna" | "gpt-5.6-sol" | "gpt-5.6-terra" | "gpt-6-astra"
+        "gpt-5.6-luna"
+            | "gpt-5.6-sol"
+            | "gpt-5.6-terra"
+            | "gpt-6-astra"
+            | "gpt-6-luna"
+            | "gpt-6-sol"
     )
 }
 
@@ -142,10 +150,10 @@ pub fn uses_responses_lite(model: &str) -> bool {
 /// found gpt-5.6-luna-free-...). Hosted web_search requests must run on the
 /// full lane, so luna is upgraded to its nearest full-lane sibling.
 pub fn full_lane_web_search_model(model: &str) -> &str {
-    if model == "gpt-5.6-luna" {
-        "gpt-5.6-sol"
-    } else {
-        model
+    match model {
+        "gpt-5.6-luna" => "gpt-5.6-sol",
+        "gpt-6-luna" => "gpt-6-sol",
+        other => other,
     }
 }
 
@@ -167,12 +175,13 @@ mod tests {
     #[test]
     fn haiku_resolves_to_luna() {
         let r = resolve_model_request("haiku");
-        assert_eq!(r.model, "gpt-5.6-luna");
+        assert_eq!(r.model, "gpt-6-luna");
     }
 
     #[test]
     fn web_search_upgrades_luna_to_full_lane_sibling() {
         assert_eq!(full_lane_web_search_model("gpt-5.6-luna"), "gpt-5.6-sol");
+        assert_eq!(full_lane_web_search_model("gpt-6-luna"), "gpt-6-sol");
         assert_eq!(full_lane_web_search_model("gpt-5.6-sol"), "gpt-5.6-sol");
         assert_eq!(full_lane_web_search_model("gpt-5.6-terra"), "gpt-5.6-terra");
         assert_eq!(full_lane_web_search_model("gpt-5.4"), "gpt-5.4");
@@ -193,19 +202,19 @@ mod tests {
     #[test]
     fn opus_resolves_to_sol() {
         let r = resolve_model_request("opus");
-        assert_eq!(r.model, "gpt-5.6-sol");
+        assert_eq!(r.model, "gpt-6-sol");
     }
 
     #[test]
     fn opus_aliases_resolve_to_sol() {
         for model in ["claude-opus-4-8", "claude-opus-5", "claude-opus-5-1"] {
             let r = resolve_model_request(model);
-            assert_eq!(r.model, "gpt-5.6-sol");
+            assert_eq!(r.model, "gpt-6-sol");
         }
     }
 
     #[test]
-    fn fable_5_resolves_to_astra() {
+    fn fable_5_resolves_to_sol() {
         for model in [
             "fable",
             "fable-5",
@@ -214,7 +223,7 @@ mod tests {
             "claude-fable-6-3",
         ] {
             let r = resolve_model_request(model);
-            assert_eq!(r.model, "gpt-6-astra");
+            assert_eq!(r.model, "gpt-6-sol");
         }
     }
 
@@ -232,6 +241,8 @@ mod tests {
         assert!(assert_allowed_model("gpt-5.6-terra").is_ok());
         assert!(assert_allowed_model("gpt-6-astra").is_ok());
         assert!(assert_allowed_model("gpt-5.6-luna").is_ok());
+        assert!(assert_allowed_model("gpt-6-luna").is_ok());
+        assert!(assert_allowed_model("gpt-6-sol").is_ok());
     }
 
     #[test]
