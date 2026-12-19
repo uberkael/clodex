@@ -39,12 +39,6 @@ const CURSOR_LEGACY_MODELS: &[&str] = &[
 ];
 
 pub(crate) const CODEX_MODELS: &[&str] = &[
-    "gpt-5.2",
-    "gpt-5.3-codex",
-    "gpt-5.3-codex-spark",
-    "gpt-5.4",
-    "gpt-5.4-mini",
-    "gpt-5.5",
     "gpt-5.6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
@@ -53,6 +47,11 @@ pub(crate) const CODEX_MODELS: &[&str] = &[
     "gpt-6-sol",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.3-astra",
+    "gpt-reserve",
+    "codex-auto-review",
 ];
 
 pub(crate) const KIMI_MODELS: &[&str] = &["kimi-for-coding", "kimi-k2.6", "kimi-k3", "k2.6", "k3"];
@@ -381,6 +380,51 @@ mod tests {
                     .name(),
                 "codex"
             );
+        }
+    }
+
+    #[test]
+    fn current_codex_models_are_advertised_and_route() {
+        assert_eq!(
+            CODEX_MODELS,
+            crate::providers::codex::translate::model_allowlist::ALLOWED_MODELS
+        );
+        let registry = Registry::new(AliasProvider::Kimi);
+        let models = registry.supported_models_for("codex");
+        for model in CODEX_MODELS {
+            for id in [model.to_string(), format!("{model}-fast")] {
+                assert!(models.contains(&id));
+                assert_eq!(
+                    registry
+                        .provider_for_model(&format!("{id}[1m]"), None)
+                        .unwrap()
+                        .name(),
+                    "codex"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn retired_models_are_not_advertised_by_codex() {
+        let registry = Registry::new(AliasProvider::Codex);
+        let models = registry.supported_models_for("codex");
+        for model in [
+            "gpt-5.2",
+            "gpt-5.3-codex",
+            "gpt-5.3-codex-spark",
+            "gpt-5.4",
+            "gpt-5.4-mini",
+            "gpt-5.5",
+        ] {
+            for id in [model.to_string(), format!("{model}-fast")] {
+                assert!(!models.contains(&id));
+                assert!(
+                    registry
+                        .provider_for_model(&format!("{id}[1m]"), None)
+                        .is_none_or(|provider| provider.name() != "codex")
+                );
+            }
         }
     }
 

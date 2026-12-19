@@ -3,6 +3,19 @@ title: Changelog
 description: Release notes for claude-code-proxy.
 ---
 
+## Unreleased
+
+- Refresh the Codex catalog from `codex debug models` (CLI 0.174.0,
+  20261218): add `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.3-astra`,
+  `gpt-reserve`, and `codex-auto-review`, including priority-tier `-fast`
+  aliases. Hidden models still present in the catalog remain selectable;
+  account access requirements still apply.
+- Remove Codex identifiers no longer in the catalog: `gpt-5.2`,
+  `gpt-5.3-codex`, `gpt-5.3-codex-spark`, `gpt-5.4`, `gpt-5.4-mini`,
+  and `gpt-5.5`, including their `-fast` aliases. Other providers are unchanged.
+- Responses Lite support for the new GPT-6 models follows the existing
+  GPT-6 family configuration and requires upstream verification.
+
 ## v0.1.39 (2026-09-10)
 
 - OpenCode Go users can select 14 additional models, including Grok 4.6, GLM 5.3,

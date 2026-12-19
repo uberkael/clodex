@@ -1805,7 +1805,7 @@ mod tests {
             ("gpt-5.6-luna", "gpt-5.6-sol"),
             ("gpt-5.6-sol", "gpt-5.6-sol"),
             ("gpt-5.6-terra", "gpt-5.6-terra"),
-            ("gpt-5.4", "gpt-5.4"),
+            ("gpt-reserve", "gpt-reserve"),
         ] {
             let mut model = resolved.to_string();
             let lite = apply_model_lane_for_request(&mut model, &body);
@@ -1822,7 +1822,7 @@ mod tests {
         for (resolved, lite_expected) in [
             ("gpt-5.6-luna", true),
             ("gpt-5.6-sol", true),
-            ("gpt-5.4", false),
+            ("gpt-reserve", false),
         ] {
             let mut model = resolved.to_string();
             let lite = apply_model_lane_for_request(&mut model, &body);
@@ -1997,8 +1997,21 @@ mod tests {
         assert!(models.contains(&"gpt-5.6-sol-fast".to_string()));
         assert!(models.contains(&"gpt-5.6-terra".to_string()));
         assert!(models.contains(&"gpt-5.6-luna".to_string()));
-        assert!(models.contains(&"gpt-5.4".to_string()));
-        assert!(models.contains(&"gpt-5.4-mini".to_string()));
+        assert!(models.contains(&"gpt-6.3-astra".to_string()));
+        assert!(models.contains(&"gpt-6.3-astra-fast".to_string()));
+        assert!(models.contains(&"gpt-reserve".to_string()));
+        assert!(models.contains(&"codex-auto-review".to_string()));
+        for removed in [
+            "gpt-5.2",
+            "gpt-5.3-codex",
+            "gpt-5.3-codex-spark",
+            "gpt-5.4",
+            "gpt-5.4-mini",
+            "gpt-5.5",
+        ] {
+            assert!(!models.contains(&removed.to_string()));
+            assert!(!models.contains(&format!("{removed}-fast")));
+        }
     }
 
     #[test]

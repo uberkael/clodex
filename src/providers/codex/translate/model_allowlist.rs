@@ -5,12 +5,6 @@ use crate::config;
 use super::request::ServiceTier;
 
 pub const ALLOWED_MODELS: &[&str] = &[
-    "gpt-5.2",
-    "gpt-5.3-codex",
-    "gpt-5.3-codex-spark",
-    "gpt-5.4",
-    "gpt-5.4-mini",
-    "gpt-5.5",
     "gpt-5.6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
@@ -19,6 +13,11 @@ pub const ALLOWED_MODELS: &[&str] = &[
     "gpt-6-sol",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.3-astra",
+    "gpt-reserve",
+    "codex-auto-review",
 ];
 
 pub const MODEL_ALIASES: &[(&str, &str)] = &[
@@ -146,6 +145,9 @@ pub fn uses_responses_lite(model: &str) -> bool {
             | "gpt-6-sol"
             | "gpt-6.1-sol"
             | "gpt-6.1-terra"
+            | "gpt-6.2-astra"
+            | "gpt-6.2-sol"
+            | "gpt-6.3-astra"
     )
 }
 
@@ -188,7 +190,7 @@ mod tests {
         assert_eq!(full_lane_web_search_model("gpt-6-luna"), "gpt-6-sol");
         assert_eq!(full_lane_web_search_model("gpt-5.6-sol"), "gpt-5.6-sol");
         assert_eq!(full_lane_web_search_model("gpt-5.6-terra"), "gpt-5.6-terra");
-        assert_eq!(full_lane_web_search_model("gpt-5.4"), "gpt-5.4");
+        assert_eq!(full_lane_web_search_model("gpt-6.3-astra"), "gpt-6.3-astra");
     }
 
     #[test]
@@ -213,6 +215,18 @@ mod tests {
         let r = resolve_model_request_with_config_override("gpt-6.1-terra-fast", false);
         assert_eq!(r.model, model);
         assert_eq!(r.service_tier, Some(ServiceTier::Priority));
+    }
+
+    #[test]
+    fn new_gpt_6_models_use_lite_and_support_priority() {
+        for model in ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"] {
+            assert!(assert_allowed_model(model).is_ok());
+            assert!(uses_responses_lite(model));
+            let resolved =
+                resolve_model_request_with_config_override(&format!("{model}-fast"), false);
+            assert_eq!(resolved.model, model);
+            assert_eq!(resolved.service_tier, Some(ServiceTier::Priority));
+        }
     }
 
     #[test]
@@ -252,18 +266,32 @@ mod tests {
 
     #[test]
     fn allowed_models_accept_base() {
-        assert!(assert_allowed_model("gpt-5.4").is_ok());
-        assert!(assert_allowed_model("gpt-5.6-sol").is_ok());
-        assert!(assert_allowed_model("gpt-5.6-terra").is_ok());
-        assert!(assert_allowed_model("gpt-6-astra").is_ok());
-        assert!(assert_allowed_model("gpt-5.6-luna").is_ok());
-        assert!(assert_allowed_model("gpt-6-luna").is_ok());
-        assert!(assert_allowed_model("gpt-6-sol").is_ok());
-        assert!(assert_allowed_model("gpt-6.1-sol").is_ok());
+        for model in ALLOWED_MODELS {
+            assert!(assert_allowed_model(model).is_ok(), "{model}");
+            assert!(is_valid_model_for_codex(model), "{model}");
+        }
+        for (_, target) in MODEL_ALIASES {
+            assert!(assert_allowed_model(target).is_ok(), "{target}");
+        }
     }
 
     #[test]
     fn not_allowed_rejected() {
-        assert!(assert_allowed_model("gpt-7").is_err());
+        for model in [
+            "gpt-5.2",
+            "gpt-5.3-codex",
+            "gpt-5.3-codex-spark",
+            "gpt-5.4",
+            "gpt-5.4-mini",
+            "gpt-5.5",
+            "gpt-7",
+        ] {
+            assert!(assert_allowed_model(model).is_err(), "{model}");
+            assert!(!is_valid_model_for_codex(model), "{model}");
+            assert!(
+                !is_valid_model_for_codex(&format!("{model}-fast")),
+                "{model}"
+            );
+        }
     }
 }
