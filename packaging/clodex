@@ -123,6 +123,48 @@ tier_env=()
 [ -n "${CLODEX_OPUS_MODEL:-}" ]   && tier_env+=("ANTHROPIC_DEFAULT_OPUS_MODEL=$CLODEX_OPUS_MODEL")
 [ -n "${CLODEX_SONNET_MODEL:-}" ] && tier_env+=("ANTHROPIC_DEFAULT_SONNET_MODEL=$CLODEX_SONNET_MODEL")
 
+# Claude Code applies settings.json `env` ON TOP of the process environment, so a
+# provider profile written by claude-switch (zai/mimo/minimax/...) would override
+# ANTHROPIC_BASE_URL and hijack the session away from this proxy. Pass the same
+# keys through inline `--settings` instead, taking precedence over user settings.
+# Build a JSON string without external runtime dependencies or shared files.
+json_string() {
+    local LC_ALL=C value=$1 char escaped='' code i
+    for ((i = 0; i < ${#value}; i++)); do
+        char=${value:i:1}
+        case "$char" in
+            '"') escaped+='\"' ;;
+            '\') escaped+='\\' ;;
+            *)
+                printf -v code '%d' "'$char"
+                if ((code < 32)); then
+                    printf -v char '\\u%04x' "$code"
+                fi
+                escaped+=$char ;;
+        esac
+    done
+    REPLY="\"$escaped\""
+}
+
+settings='{"env":{'
+settings_separator=''
+add_setting() {
+    json_string "$2"
+    settings+="$settings_separator\"$1\":$REPLY"
+    settings_separator=','
+}
+add_setting ANTHROPIC_BASE_URL "http://$CLODEX_HOST:$CLODEX_PORT"
+add_setting ANTHROPIC_AUTH_TOKEN 'clodex'
+add_setting ANTHROPIC_SMALL_FAST_MODEL "$CLODEX_SMALL_MODEL"
+add_setting ANTHROPIC_DEFAULT_HAIKU_MODEL "$CLODEX_SMALL_MODEL"
+add_setting CLAUDE_CODE_MAX_CONTEXT_TOKENS "$CLODEX_MAX_CONTEXT_TOKENS"
+add_setting CLAUDE_CODE_AUTO_COMPACT_WINDOW "$CLODEX_AUTO_COMPACT_WINDOW"
+[ -n "${CLODEX_MODEL:-}" ]         && add_setting ANTHROPIC_MODEL "$CLODEX_MODEL"
+[ -n "${CLODEX_FABLE_MODEL:-}" ]   && add_setting ANTHROPIC_DEFAULT_FABLE_MODEL "$CLODEX_FABLE_MODEL"
+[ -n "${CLODEX_OPUS_MODEL:-}" ]    && add_setting ANTHROPIC_DEFAULT_OPUS_MODEL "$CLODEX_OPUS_MODEL"
+[ -n "${CLODEX_SONNET_MODEL:-}" ]  && add_setting ANTHROPIC_DEFAULT_SONNET_MODEL "$CLODEX_SONNET_MODEL"
+settings+='}}'
+
 exec env -u ANTHROPIC_API_KEY \
     ANTHROPIC_BASE_URL="http://$CLODEX_HOST:$CLODEX_PORT" \
     ANTHROPIC_AUTH_TOKEN="clodex" \
@@ -137,4 +179,4 @@ exec env -u ANTHROPIC_API_KEY \
     DISABLE_UPDATES=1 \
     DISABLE_INSTALLATION_CHECKS=1 \
     DISABLE_AUTOUPDATER=1 \
-    "$CLODEX_CLAUDE_BIN" "$@"
+    "$CLODEX_CLAUDE_BIN" --settings "$settings" "$@"

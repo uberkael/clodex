@@ -65,6 +65,16 @@ clodex                 # opens Claude Code on your Codex subscription
 clodex --proxy status  # status | stop | restart | log
 ```
 
+`clodex` passes its provider settings inline to Claude Code, overriding matching
+user settings for that invocation without changing the shared settings file.
+Concurrent invocations keep their overrides separate.
+
+The launcher settings test uses Python 3 and local mocks, without external network access:
+
+```sh
+tests/launcher_settings.py
+```
+
 ### DeepSeek
 
 Store a DeepSeek API key once, then launch:
